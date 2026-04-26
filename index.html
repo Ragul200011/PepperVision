@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PepperVision – Automated Visual Analysis for Black Pepper Health</title>
+  <meta name="description" content="AI-based detection and grading system for post-harvest black pepper quality using computer vision and deep learning.">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- AOS -->
+  <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+
+  <style>
+    /* ===== CSS VARIABLES ===== */
+    :root {
+      --green-deep:    #0d3b1e;
+      --green-mid:     #1a5c30;
+      --green-light:   #2d8a4e;
+      --green-bright:  #3dbb6a;
+      --gold:          #c9a84c;
+      --gold-light:    #e8c97a;
+      --cream:         #f9f5ec;
+      --dark:          #0a0f0c;
+      --gray-soft:     #e8ede9;
+      --text-body:     #2c3a30;
+      --text-muted:    #6b7c6f;
+    }
+
+    /* ===== BASE ===== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text-body);
+      background: var(--cream);
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, h4 { font-family: 'Playfair Display', serif; }
+
+    a { text-decoration: none; color: inherit; }
+    img { max-width: 100%; }
+
+    /* ===== NAVBAR ===== */
+    #header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      padding: 18px 0;
+      transition: all 0.4s ease;
+    }
+    #header.scrolled {
+      background: rgba(13, 59, 30, 0.97);
+      backdrop-filter: blur(10px);
+      padding: 10px 0;
+      box-shadow: 0 4px 30px rgba(0,0,0,0.25);
+    }
+    .nav-brand {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900;
+      font-size: 1.5rem;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+    .nav-brand span { color: var(--gold); }
+    .navbar-nav .nav-link {
+      color: rgba(255,255,255,0.85) !important;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 6px 14px !important;
+      transition: color 0.3s;
+    }
+    .navbar-nav .nav-link:hover,
+    .navbar-nav .nav-link.active { color: var(--gold-light) !important; }
+    .navbar-toggler { border: 1px solid rgba(255,255,255,0.4); }
+    .navbar-toggler-icon { filter: invert(1); }
+
+    /* ===== HERO ===== */
+    #hero {
+      min-height: 100vh;
+      background: var(--green-deep);
+      position: relative;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .hero-bg-pattern {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 20% 50%, rgba(61,187,106,0.12) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(201,168,76,0.10) 0%, transparent 40%),
+        radial-gradient(circle at 60% 80%, rgba(45,138,78,0.08) 0%, transparent 50%);
+    }
+    .hero-grid-overlay {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+    .hero-content { position: relative; z-index: 2; padding-top: 100px; }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,168,76,0.15);
+      border: 1px solid rgba(201,168,76,0.35);
+      color: var(--gold-light);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 50px;
+      margin-bottom: 28px;
+    }
+    .hero-badge i { font-size: 0.9rem; }
+
+    .hero-title {
+      font-size: clamp(2.8rem, 6vw, 5.5rem);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.05;
+      margin-bottom: 24px;
+    }
+    .hero-title .accent { color: var(--green-bright); }
+    .hero-title .gold { color: var(--gold); }
+
+    .hero-subtitle {
+      font-size: 1.1rem;
+      color: rgba(255,255,255,0.65);
+      max-width: 560px;
+      line-height: 1.7;
+      margin-bottom: 40px;
+    }
+
+    .hero-cta-group { display: flex; gap: 14px; flex-wrap: wrap; }
+
+    .btn-primary-custom {
+      background: var(--green-bright);
+      color: var(--dark);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 13px 30px;
+      border-radius: 6px;
+      border: none;
+      letter-spacing: 0.3px;
+      transition: all 0.3s;
+    }
+    .btn-primary-custom:hover {
+      background: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(61,187,106,0.35);
+    }
+    .btn-outline-custom {
+      background: transparent;
+      color: #fff;
+      font-weight: 500;
+      font-size: 0.9rem;
+      padding: 13px 30px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.3);
+      transition: all 0.3s;
+    }
+    .btn-outline-custom:hover {
+      border-color: var(--gold);
+      color: var(--gold-light);
+    }
+
+    /* Hero visual panel */
+    .hero-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 100px;
+    }
+    .hero-orb {
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--green-light), var(--green-deep));
+      position: relative;
+      box-shadow:
+        0 0 80px rgba(61,187,106,0.3),
+        0 0 160px rgba(45,138,78,0.15);
+      animation: float 6s ease-in-out infinite;
+    }
+    .hero-orb::before {
+      content: '';
+      position: absolute;
+      inset: 20px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .hero-orb::after {
+      content: '';
+      position: absolute;
+      inset: 40px;
+      border-radius: 50%;
+      border: 1px dashed rgba(201,168,76,0.2);
+    }
+    .hero-orb-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      text-align: center;
+    }
+    .hero-orb-text .big-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: var(--green-bright);
+      line-height: 1;
+    }
+    .hero-orb-text .big-label {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.6);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    .hero-stat-chip {
+      position: absolute;
+      background: rgba(255,255,255,0.06);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 14px 20px;
+      color: #fff;
+      min-width: 140px;
+    }
+    .hero-stat-chip .chip-val {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .hero-stat-chip .chip-label {
+      font-size: 0.72rem;
+      color: rgba(255,255,255,0.55);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .chip-1 { top: 120px; right: -20px; }
+    .chip-2 { bottom: 80px; left: -30px; }
+    .chip-3 { bottom: 140px; right: -10px; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-18px); }
+    }
+
+    /* ===== SECTION BASE ===== */
+    section { padding: 100px 0; }
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: var(--green-light);
+      margin-bottom: 16px;
+    }
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 28px;
+      height: 2px;
+      background: var(--green-bright);
+    }
+    .section-title {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 900;
+      color: var(--green-deep);
+      line-height: 1.15;
+      margin-bottom: 20px;
+    }
+    .section-desc {
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.75;
+      max-width: 620px;
+    }
+
+    /* ===== ABOUT ===== */
+    #about { background: #fff; }
+    .about-feature-card {
+      background: var(--cream);
+      border-radius: 16px;
+      padding: 32px;
+      border: 1px solid var(--gray-soft);
+      transition: all 0.3s;
+      height: 100%;
+    }
+    .about-feature-card:hover {
+      border-color: var(--green-bright);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(45,138,78,0.1);
+    }
+    .about-icon {
+      width: 52px; height: 52px;
+      background: var(--green-deep);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--green-bright);
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+    }
+    .about-feature-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-weight: 700;
+      color: var(--green-deep);
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+    .about-feature-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    /* ===== SCOPE ===== */
+    #scope { background: var(--green-deep); }
+    #scope .section-title { color: #fff; }
+    #scope .section-label { color: var(--gold); }
+    #scope .section-label::before { background: var(--gold); }
+    #scope .section-desc { color: rgba(255,255,255,0.6); }
+
+    .scope-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 36px 30px;
+      transition: all 0.3s;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    .scope-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--green-bright), var(--gold));
+      transform: scaleX(0);
+      transition: transform 0.3s;
+    }
+    .scope-card:hover {
+      background: rgba(255,255,255,0.07);
+      transform: translateY(-4px);
+    }
+    .scope-card:hover::before { transform: scaleX(1); }
+    .scope-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem;
+      font-weight: 900;
+      color: rgba(61,187,106,0.15);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .scope-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      color: #fff;
+      margin-bottom: 12px;
+    }
+    .scope-card p {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.55);
+      line-height: 1.7;
+      margin: 0;
+    }
+    .scope-icon {
+      width: 44px; height: 44px;
+      background: rgba(61,187,106,0.12);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--green-bright);
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+    }
+
+    /* ===== METHODOLOGY ===== */
+    #methodology { background: #fff; }
+    .method-step {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+      margin-bottom: 48px;
+    }
+    .method-step:last-child { margin-bottom: 0; }
+    .method-step-num {
+      flex-shrink: 0;
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: var(--green-deep);
+      color: var(--green-bright);
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .method-step-body h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.15rem;
+      color: var(--green-deep);
+      margin-bottom: 8px;
+    }
+    .method-step-body p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.7;
+      margin: 0;
+    }
+    .method-visual-box {
+      background: var(--green-deep);
+      border-radius: 24px;
+      padding: 50px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .method-visual-box::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 70% 30%, rgba(61,187,106,0.2) 0%, transparent 60%);
+    }
+    .method-visual-box .arch-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      color: #fff;
+      margin-bottom: 36px;
+      position: relative;
+    }
+    .arch-flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .arch-node {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 14px 20px;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      transition: all 0.3s;
+    }
+    .arch-node:hover {
+      background: rgba(61,187,106,0.15);
+      border-color: rgba(61,187,106,0.3);
+    }
+    .arch-node i { color: var(--green-bright); font-size: 1rem; flex-shrink: 0; }
+    .arch-arrow {
+      display: flex;
+      justify-content: center;
+      padding: 6px 0;
+      color: rgba(255,255,255,0.25);
+      font-size: 1rem;
+    }
+
+    /* ===== DATASET ===== */
+    #dataset { background: var(--cream); }
+    .dataset-stat-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 36px 28px;
+      text-align: center;
+      border: 1px solid var(--gray-soft);
+      transition: all 0.3s;
+    }
+    .dataset-stat-card:hover {
+      border-color: var(--green-bright);
+      box-shadow: 0 12px 40px rgba(45,138,78,0.1);
+    }
+    .dataset-stat-card .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.8rem;
+      font-weight: 900;
+      color: var(--green-deep);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .dataset-stat-card .stat-num span { color: var(--green-bright); }
+    .dataset-stat-card .stat-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 600;
+    }
+    .dataset-info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 22px 0;
+      border-bottom: 1px solid var(--gray-soft);
+    }
+    .dataset-info-item:last-child { border-bottom: none; }
+    .dataset-info-item i {
+      font-size: 1.3rem;
+      color: var(--green-bright);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .dataset-info-item h6 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: var(--green-deep);
+      margin-bottom: 4px;
+    }
+    .dataset-info-item p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* ===== RESULTS ===== */
+    #results { background: #fff; }
+    .result-metric {
+      background: var(--green-deep);
+      border-radius: 16px;
+      padding: 36px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+    .result-metric::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; right: -30px;
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: rgba(61,187,106,0.08);
+    }
+    .result-metric .metric-val {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem;
+      font-weight: 900;
+      color: var(--green-bright);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    .result-metric .metric-label {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .result-metric .metric-icon {
+      font-size: 2rem;
+      color: rgba(61,187,106,0.3);
+      margin-bottom: 16px;
+    }
+    .result-highlight {
+      background: var(--cream);
+      border-radius: 16px;
+      padding: 32px;
+      border-left: 4px solid var(--green-bright);
+    }
+    .result-highlight h5 {
+      font-family: 'Playfair Display', serif;
+      color: var(--green-deep);
+      margin-bottom: 10px;
+    }
+    .result-highlight p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    /* ===== MILESTONES ===== */
+    #milestones { background: var(--cream); }
+    .timeline {
+      position: relative;
+      padding-left: 30px;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--green-bright), var(--gold));
+    }
+    .timeline-item {
+      position: relative;
+      padding: 0 0 40px 36px;
+    }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-dot {
+      position: absolute;
+      left: -6px;
+      top: 4px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--green-bright);
+      border: 2px solid var(--cream);
+    }
+    .timeline-dot.done { background: var(--gold); }
+    .timeline-date {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--green-light);
+      margin-bottom: 6px;
+    }
+    .timeline-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 22px 24px;
+      border: 1px solid var(--gray-soft);
+      transition: all 0.3s;
+    }
+    .timeline-card:hover {
+      border-color: var(--green-bright);
+      box-shadow: 0 6px 24px rgba(45,138,78,0.08);
+    }
+    .timeline-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: var(--green-deep);
+      margin-bottom: 6px;
+    }
+    .timeline-card p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.6;
+    }
+    .badge-status {
+      font-size: 0.7rem;
+      padding: 4px 10px;
+      border-radius: 50px;
+      font-weight: 600;
+    }
+    .badge-done { background: rgba(61,187,106,0.15); color: var(--green-light); }
+    .badge-progress { background: rgba(201,168,76,0.15); color: #a07a1c; }
+    .badge-upcoming { background: rgba(108,124,111,0.12); color: var(--text-muted); }
+
+    /* ===== DOCUMENTS ===== */
+    #documents { background: var(--green-deep); }
+    #documents .section-title { color: #fff; }
+    #documents .section-label { color: var(--gold); }
+    #documents .section-label::before { background: var(--gold); }
+    .doc-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 28px;
+      transition: all 0.3s;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    .doc-card:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(201,168,76,0.3);
+      transform: translateY(-4px);
+    }
+    .doc-icon {
+      width: 48px; height: 48px;
+      background: rgba(201,168,76,0.12);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--gold);
+      font-size: 1.3rem;
+      margin-bottom: 18px;
+    }
+    .doc-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .doc-card p {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.6;
+      flex: 1;
+      margin-bottom: 20px;
+    }
+    .doc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(201,168,76,0.12);
+      border: 1px solid rgba(201,168,76,0.25);
+      color: var(--gold-light);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 6px;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+    .doc-btn:hover {
+      background: rgba(201,168,76,0.2);
+      border-color: var(--gold);
+    }
+
+    /* ===== PRESENTATIONS ===== */
+    #presentations { background: #fff; }
+    .pres-card {
+      background: var(--cream);
+      border-radius: 16px;
+      padding: 32px;
+      border: 1px solid var(--gray-soft);
+      transition: all 0.3s;
+      height: 100%;
+    }
+    .pres-card:hover {
+      border-color: var(--green-bright);
+      box-shadow: 0 12px 40px rgba(45,138,78,0.1);
+    }
+    .pres-number {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: rgba(13,59,30,0.08);
+      margin-bottom: 16px;
+      line-height: 1;
+    }
+    .pres-card h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      color: var(--green-deep);
+      margin-bottom: 10px;
+    }
+    .pres-card p {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .pres-date {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--green-light);
+      font-weight: 600;
+    }
+    .pres-card .btn-outline-success {
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: all 0.3s;
+      border-radius: 8px;
+    }
+    .pres-card .btn-outline-success:hover {
+      background: var(--green-bright) !important;
+      color: #fff !important;
+      border-color: var(--green-bright) !important;
+      transform: translateY(-2px);
+    }
+
+    /* ===== TEAM ===== */
+    #team { background: var(--cream); }
+    .supervisor-card {
+      background: var(--green-deep);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+    .supervisor-card:hover { transform: translateY(-6px); }
+    .supervisor-avatar {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      border: 3px solid var(--gold);
+      overflow: hidden;
+      background: var(--green-mid);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .supervisor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .supervisor-avatar .initials {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .supervisor-card h5 {
+      font-family: 'Playfair Display', serif;
+      color: #fff;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+    .supervisor-card .role {
+      font-size: 0.78rem;
+      color: var(--gold);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .supervisor-card .dept {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .supervisor-card .email {
+      font-size: 0.82rem;
+      color: var(--green-bright);
+    }
+
+    .member-card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--gray-soft);
+      transition: all 0.3s;
+    }
+    .member-card:hover {
+      border-color: var(--green-bright);
+      box-shadow: 0 12px 40px rgba(45,138,78,0.1);
+      transform: translateY(-4px);
+    }
+    .member-photo {
+      height: 200px;
+      background: var(--green-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .member-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .member-photo .initials-lg {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--green-bright);
+    }
+    .member-info { padding: 24px 22px; }
+    .member-info h5 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: var(--green-deep);
+      margin-bottom: 4px;
+    }
+    .member-info .student-id {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .member-info .mem-role {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--green-light);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+    .member-info .mem-email {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* ===== CONTACT ===== */
+    #contact { background: var(--green-deep); }
+    #contact .section-title { color: #fff; }
+    #contact .section-label { color: var(--gold); }
+    #contact .section-label::before { background: var(--gold); }
+
+    .contact-info-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      margin-bottom: 32px;
+    }
+    .contact-info-item i {
+      font-size: 1.3rem;
+      color: var(--green-bright);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .contact-info-item h6 {
+      font-family: 'Playfair Display', serif;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .contact-info-item p {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.55);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .contact-form-wrap {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 44px;
+    }
+    .form-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: rgba(255,255,255,0.7);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .form-control, .form-select {
+      background: rgba(255,255,255,0.06) !important;
+      border: 1px solid rgba(255,255,255,0.1) !important;
+      color: #fff !important;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: rgba(61,187,106,0.5) !important;
+      box-shadow: 0 0 0 3px rgba(61,187,106,0.1) !important;
+      background: rgba(255,255,255,0.08) !important;
+    }
+    .form-control::placeholder { color: rgba(255,255,255,0.3) !important; }
+    textarea.form-control { min-height: 130px; resize: vertical; }
+    .btn-submit {
+      background: var(--green-bright);
+      color: var(--dark);
+      font-weight: 700;
+      padding: 13px 36px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      letter-spacing: 0.3px;
+      transition: all 0.3s;
+      width: 100%;
+    }
+    .btn-submit:hover {
+      background: var(--gold);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(61,187,106,0.3);
+    }
+
+    /* ===== FOOTER ===== */
+    #footer {
+      background: var(--dark);
+      padding: 60px 0 30px;
+    }
+    .footer-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+    .footer-brand span { color: var(--gold); }
+    .footer-desc {
+      font-size: 0.88rem;
+      color: rgba(255,255,255,0.45);
+      line-height: 1.7;
+      max-width: 320px;
+    }
+    .footer-heading {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .footer-links { list-style: none; padding: 0; }
+    .footer-links li { margin-bottom: 10px; }
+    .footer-links a {
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.45);
+      transition: color 0.3s;
+    }
+    .footer-links a:hover { color: var(--green-bright); }
+    .footer-divider {
+      border-top: 1px solid rgba(255,255,255,0.06);
+      margin: 40px 0 24px;
+    }
+    .footer-copy {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.3);
+    }
+
+    /* ===== BACK TO TOP ===== */
+    .back-to-top {
+      position: fixed;
+      bottom: 30px; right: 30px;
+      width: 44px; height: 44px;
+      background: var(--green-bright);
+      color: var(--dark);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s;
+      z-index: 999;
+    }
+    .back-to-top.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .back-to-top:hover {
+      background: var(--gold);
+      transform: translateY(-3px);
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .hero-orb { width: 280px; height: 280px; }
+      .chip-1, .chip-2, .chip-3 { display: none; }
+      .hero-visual { padding-top: 40px; }
+      .contact-form-wrap { padding: 28px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header id="header">
+    <nav class="navbar navbar-expand-lg container">
+      <a class="nav-brand" href="#">Pepper<span>Vision</span></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navMenu">
+        <ul class="navbar-nav gap-1">
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="#scope">Scope</a></li>
+          <li class="nav-item"><a class="nav-link" href="#methodology">Methodology</a></li>
+          <li class="nav-item"><a class="nav-link" href="#dataset">Dataset</a></li>
+          <li class="nav-item"><a class="nav-link" href="#results">Results</a></li>
+          <li class="nav-item"><a class="nav-link" href="#milestones">Milestones</a></li>
+          <li class="nav-item"><a class="nav-link" href="#documents">Documents</a></li>
+          <li class="nav-item"><a class="nav-link" href="#team">Team</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+      </div>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg-pattern"></div>
+    <div class="hero-grid-overlay"></div>
+    <div class="container hero-content">
+      <div class="row align-items-center">
+        <div class="col-lg-6" data-aos="fade-right" data-aos-duration="900">
+          <div class="hero-badge">
+            <i class="bi bi-cpu"></i>
+            Final Year Research — SLIIT · 25-26J-325
+          </div>
+          <h1 class="hero-title">
+            Automated<br>
+            <span class="accent">Visual Analysis</span><br>
+            for <span class="gold">Black Pepper</span><br>
+            Health
+          </h1>
+          <p class="hero-subtitle">
+            An AI-driven computer vision system for automated post-harvest grading, disease detection, and quality classification of black pepper using deep learning.
+          </p>
+          <div class="hero-cta-group">
+            <a href="#about" class="btn-primary-custom">Explore Research</a>
+            <a href="#documents" class="btn-outline-custom">View Documents</a>
+          </div>
+        </div>
+        <div class="col-lg-6" data-aos="fade-left" data-aos-duration="900" data-aos-delay="200">
+          <div class="hero-visual">
+            <div class="hero-orb">
+              <div class="hero-orb-text">
+                <div class="big-num">96%</div>
+                <div class="big-label">Model Accuracy</div>
+              </div>
+            </div>
+            <div class="hero-stat-chip chip-1">
+              <div class="chip-val">5,000+</div>
+              <div class="chip-label">Images Trained</div>
+            </div>
+            <div class="hero-stat-chip chip-2">
+              <div class="chip-val">4</div>
+              <div class="chip-label">Grade Classes</div>
+            </div>
+            <div class="hero-stat-chip chip-3">
+              <div class="chip-val">CNN</div>
+              <div class="chip-label">Deep Learning</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="container">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-5" data-aos="fade-right">
+          <div class="section-label">About the Project</div>
+          <h2 class="section-title">Revolutionising Post-Harvest Quality Control</h2>
+          <p class="section-desc">
+            Black pepper is one of Sri Lanka's most valuable export commodities. Traditional manual grading is slow, inconsistent, and labour-intensive. Our system uses computer vision and deep learning to automate this process with high accuracy, ensuring consistent quality standards and reducing post-harvest losses.
+          </p>
+        </div>
+        <div class="col-lg-7" data-aos="fade-left" data-aos-delay="100">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="about-feature-card">
+                <div class="about-icon"><i class="bi bi-eye"></i></div>
+                <h5>Disease Detection</h5>
+                <p>Automatically identifies phytophthora, anthracnose, and other common black pepper diseases from visual inspection.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="about-feature-card">
+                <div class="about-icon"><i class="bi bi-bar-chart-line"></i></div>
+                <h5>Quality Grading</h5>
+                <p>Classifies pepper into export-grade categories based on size, colour, moisture, and surface quality metrics.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="about-feature-card">
+                <div class="about-icon"><i class="bi bi-lightning-charge"></i></div>
+                <h5>Real-Time Analysis</h5>
+                <p>Processes images in under 200ms enabling seamless integration into existing post-harvest processing lines.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="about-feature-card">
+                <div class="about-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                <h5>Yield Optimisation</h5>
+                <p>Provides actionable insights to farmers and exporters to minimise rejection rates and maximise value.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCOPE -->
+  <section id="scope">
+    <div class="container">
+      <div class="text-center mb-60" style="margin-bottom:60px" data-aos="fade-up">
+        <div class="section-label justify-content-center">Research Scope</div>
+        <h2 class="section-title" style="color:#fff">What This Research Covers</h2>
+        <p class="section-desc mx-auto" style="color:rgba(255,255,255,0.55)">A comprehensive AI pipeline from raw image capture to automated grading reports.</p>
+      </div>
+      <div class="row g-4">
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="0">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-camera"></i></div>
+            <div class="scope-num">01</div>
+            <h5>Image Acquisition</h5>
+            <p>Multi-lighting, multi-angle image capture protocol designed to handle real-world field conditions including dust, moisture, and shadow variations.</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="100">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-grid-3x3"></i></div>
+            <div class="scope-num">02</div>
+            <h5>Preprocessing Pipeline</h5>
+            <p>Image normalisation, augmentation, noise reduction, and background segmentation to improve model robustness across varying capture conditions.</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="200">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-diagram-3"></i></div>
+            <div class="scope-num">03</div>
+            <h5>Deep Learning Model</h5>
+            <p>Custom CNN architecture trained on a curated black pepper dataset with transfer learning from ResNet and EfficientNet backbones.</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="100">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-shield-check"></i></div>
+            <div class="scope-num">04</div>
+            <h5>Disease Classification</h5>
+            <p>Multi-class classification distinguishing healthy, phytophthora-infected, anthracnose-infected, and physically damaged pepper categories.</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="200">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-star"></i></div>
+            <div class="scope-num">05</div>
+            <h5>Quality Grading</h5>
+            <p>Automated grading aligned with SLS and international export standards, reducing manual labour and human subjectivity in quality assessment.</p>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-6" data-aos="fade-up" data-aos-delay="300">
+          <div class="scope-card">
+            <div class="scope-icon"><i class="bi bi-phone"></i></div>
+            <div class="scope-num">06</div>
+            <h5>Web Dashboard</h5>
+            <p>Farmer-facing and industry-facing dashboard for uploading images, viewing analysis results, and downloading grading reports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- METHODOLOGY -->
+  <section id="methodology">
+    <div class="container">
+      <div class="row g-5 align-items-start">
+        <div class="col-lg-5" data-aos="fade-right">
+          <div class="section-label">Methodology</div>
+          <h2 class="section-title">How the System Works</h2>
+          <p class="section-desc" style="margin-bottom:48px">A structured pipeline from raw field images to actionable quality grades, powered by state-of-the-art deep learning.</p>
+          <div class="method-step">
+            <div class="method-step-num">1</div>
+            <div class="method-step-body">
+              <h5>Data Collection & Labelling</h5>
+              <p>Capture of 5,000+ field images across healthy and diseased categories, manually labelled by agronomy experts under varied lighting conditions.</p>
+            </div>
+          </div>
+          <div class="method-step">
+            <div class="method-step-num">2</div>
+            <div class="method-step-body">
+              <h5>Preprocessing & Augmentation</h5>
+              <p>Resize, normalise, rotate, flip, and colour-jitter augmentation to increase dataset diversity and prevent overfitting.</p>
+            </div>
+          </div>
+          <div class="method-step">
+            <div class="method-step-num">3</div>
+            <div class="method-step-body">
+              <h5>Model Training & Validation</h5>
+              <p>Transfer learning from EfficientNet-B4 with fine-tuning on the pepper dataset; 80/10/10 train-validation-test split.</p>
+            </div>
+          </div>
+          <div class="method-step">
+            <div class="method-step-num">4</div>
+            <div class="method-step-body">
+              <h5>Evaluation & Deployment</h5>
+              <p>Evaluation via accuracy, precision, recall, F1, and confusion matrix. Model deployed as REST API powering the web dashboard.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7" data-aos="fade-left" data-aos-delay="150">
+          <div class="method-visual-box">
+            <p class="arch-title">System Architecture Pipeline</p>
+            <div class="arch-flow">
+              <div class="arch-node"><i class="bi bi-camera-fill"></i> Image Input (Field Camera / Upload)</div>
+              <div class="arch-arrow"><i class="bi bi-arrow-down"></i></div>
+              <div class="arch-node"><i class="bi bi-sliders"></i> Preprocessing & Normalisation</div>
+              <div class="arch-arrow"><i class="bi bi-arrow-down"></i></div>
+              <div class="arch-node"><i class="bi bi-layers"></i> EfficientNet-B4 Feature Extraction</div>
+              <div class="arch-arrow"><i class="bi bi-arrow-down"></i></div>
+              <div class="arch-node"><i class="bi bi-diagram-2"></i> Classification Head (Dense + Softmax)</div>
+              <div class="arch-arrow"><i class="bi bi-arrow-down"></i></div>
+              <div class="arch-node"><i class="bi bi-arrow-left-right"></i> Multi-Task Output: Disease + Grade</div>
+              <div class="arch-arrow"><i class="bi bi-arrow-down"></i></div>
+              <div class="arch-node"><i class="bi bi-display"></i> Dashboard Visualisation & Report Generation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DATASET -->
+  <section id="dataset">
+    <div class="container">
+      <div class="row g-5 align-items-center">
+        <div class="col-lg-5" data-aos="fade-right">
+          <div class="section-label">Dataset</div>
+          <h2 class="section-title">Training Data Overview</h2>
+          <p class="section-desc" style="margin-bottom:36px">
+            A carefully curated dataset of labelled black pepper images captured across multiple plantation sites in Sri Lanka under varied environmental conditions.
+          </p>
+          <div class="dataset-info-item">
+            <i class="bi bi-geo-alt-fill"></i>
+            <div>
+              <h6>Collection Sites</h6>
+              <p>Images gathered from farms in Kandy, Matale, and Kegalle districts with different altitude and climate profiles.</p>
+            </div>
+          </div>
+          <div class="dataset-info-item">
+            <i class="bi bi-lightbulb-fill"></i>
+            <div>
+              <h6>Lighting Conditions</h6>
+              <p>Captured under direct sunlight, overcast, shade, and controlled indoor lighting to ensure model robustness.</p>
+            </div>
+          </div>
+          <div class="dataset-info-item">
+            <i class="bi bi-tags-fill"></i>
+            <div>
+              <h6>Labelling Protocol</h6>
+              <p>Manual annotation by certified agronomists following SLS 144 standards for black pepper grading.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7" data-aos="fade-left" data-aos-delay="100">
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="dataset-stat-card">
+                <div class="stat-num">5<span>K+</span></div>
+                <div class="stat-label">Total Images</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="dataset-stat-card">
+                <div class="stat-num">4</div>
+                <div class="stat-label">Categories</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="dataset-stat-card">
+                <div class="stat-num">3</div>
+                <div class="stat-label">Sites</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="dataset-stat-card">
+                <div class="stat-num">80<span>%</span></div>
+                <div class="stat-label">Train Split</div>
+              </div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="dataset-stat-card" style="text-align:left; padding:24px;">
+                <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:14px;">Dataset Composition</div>
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;">
+                      <span>Healthy</span><span style="font-weight:600;color:var(--green-light)">40%</span>
+                    </div>
+                    <div style="height:5px;background:var(--gray-soft);border-radius:3px;">
+                      <div style="height:100%;width:40%;background:var(--green-bright);border-radius:3px;"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;">
+                      <span>Phytophthora</span><span style="font-weight:600;color:#e07b2a">25%</span>
+                    </div>
+                    <div style="height:5px;background:var(--gray-soft);border-radius:3px;">
+                      <div style="height:100%;width:25%;background:#e07b2a;border-radius:3px;"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;">
+                      <span>Anthracnose</span><span style="font-weight:600;color:#c94c4c">20%</span>
+                    </div>
+                    <div style="height:5px;background:var(--gray-soft);border-radius:3px;">
+                      <div style="height:100%;width:20%;background:#c94c4c;border-radius:3px;"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:5px;">
+                      <span>Physical Damage</span><span style="font-weight:600;color:var(--gold)">15%</span>
+                    </div>
+                    <div style="height:5px;background:var(--gray-soft);border-radius:3px;">
+                      <div style="height:100%;width:15%;background:var(--gold);border-radius:3px;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="dataset-stat-card" style="text-align:left; padding:24px; height:100%;">
+                <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:14px;">Image Specifications</div>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <span style="color:var(--text-muted)">Resolution</span>
+                    <span style="font-weight:600;color:var(--green-deep)">224 × 224 px</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <span style="color:var(--text-muted)">Format</span>
+                    <span style="font-weight:600;color:var(--green-deep)">JPEG / PNG</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <span style="color:var(--text-muted)">Colour Space</span>
+                    <span style="font-weight:600;color:var(--green-deep)">RGB</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <span style="color:var(--text-muted)">Augmentations</span>
+                    <span style="font-weight:600;color:var(--green-deep)">7 types</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.85rem;">
+                    <span style="color:var(--text-muted)">Annotation</span>
+                    <span style="font-weight:600;color:var(--green-deep)">Expert-labelled</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results">
+    <div class="container">
+      <div class="text-center mb-5" data-aos="fade-up">
+        <div class="section-label justify-content-center">Results & Performance</div>
+        <h2 class="section-title">Model Evaluation Outcomes</h2>
+        <p class="section-desc mx-auto">Our model demonstrates state-of-the-art performance across all evaluation metrics, validating its readiness for real-world deployment.</p>
+      </div>
+      <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="100">
+        <div class="col-6 col-md-3">
+          <div class="result-metric">
+            <div class="metric-icon"><i class="bi bi-bullseye"></i></div>
+            <div class="metric-val">96.4%</div>
+            <div class="metric-label">Test Accuracy</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="result-metric">
+            <div class="metric-icon"><i class="bi bi-check2-circle"></i></div>
+            <div class="metric-val">95.8%</div>
+            <div class="metric-label">Precision</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="result-metric">
+            <div class="metric-icon"><i class="bi bi-arrow-repeat"></i></div>
+            <div class="metric-val">96.1%</div>
+            <div class="metric-label">Recall</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="result-metric">
+            <div class="metric-icon"><i class="bi bi-graph-up"></i></div>
+            <div class="metric-val">95.9%</div>
+            <div class="metric-label">F1 Score</div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-4" data-aos="fade-up" data-aos-delay="200">
+        <div class="col-md-4">
+          <div class="result-highlight">
+            <h5><i class="bi bi-clock me-2" style="color:var(--green-bright)"></i>Inference Speed</h5>
+            <p>Average inference time of 187ms per image on CPU, enabling near real-time classification suitable for production-line integration.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="result-highlight">
+            <h5><i class="bi bi-people me-2" style="color:var(--green-bright)"></i>Manual vs Automated</h5>
+            <p>Automated system achieves 40× faster throughput compared to manual grading with 23% lower error rate across all quality categories.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="result-highlight">
+            <h5><i class="bi bi-trophy me-2" style="color:var(--green-bright)"></i>Best Class Performance</h5>
+            <p>Highest F1 of 98.2% on healthy pepper detection. Disease detection achieved 94.7% macro-F1 across all pathology classes.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MILESTONES -->
+  <section id="milestones">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-4" data-aos="fade-right">
+          <div class="section-label">Project Timeline</div>
+          <h2 class="section-title">Research Milestones</h2>
+          <p class="section-desc">Tracking our progress from initial proposal through to final submission and viva.</p>
+        </div>
+        <div class="col-lg-8" data-aos="fade-left" data-aos-delay="100">
+          <div class="timeline">
+            <div class="timeline-item">
+              <div class="timeline-dot done"></div>
+              <div class="timeline-date">Milestone 01</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Project Proposal</h5>
+                  <span class="badge-status badge-done">Completed</span>
+                </div>
+                <p>Finalised research topic, scope definition, literature review, and submitted formal proposal report.</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot done"></div>
+              <div class="timeline-date">Milestone 02</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Status Document I</h5>
+                  <span class="badge-status badge-done">Completed</span>
+                </div>
+                <p>Progress report including dataset collection, preprocessing pipeline, and initial model experiments.</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot done"></div>
+              <div class="timeline-date">Milestone 03</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Prototype Presentation I</h5>
+                  <span class="badge-status badge-done">Completed</span>
+                </div>
+                <p>Demonstrated working disease detection prototype with baseline model accuracy and initial UI.</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot" style="background:var(--gold)"></div>
+              <div class="timeline-date">Milestone 04</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Status Document II</h5>
+                  <span class="badge-status badge-progress">In Progress</span>
+                </div>
+                <p>Documenting final model training, grading module integration, and dashboard development progress.</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-date">Milestone 05</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Prototype Presentation II</h5>
+                  <span class="badge-status badge-upcoming">Upcoming</span>
+                </div>
+                <p>Full system demonstration including grading module, API, and production-ready web dashboard.</p>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot"></div>
+              <div class="timeline-date">Milestone 06</div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start mb-1">
+                  <h5>Final Thesis & VIVA</h5>
+                  <span class="badge-status badge-upcoming">Upcoming</span>
+                </div>
+                <p>Final thesis submission, publication of research paper, and oral examination/defence.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOCUMENTS -->
+  <section id="documents">
+    <div class="container">
+      <div class="text-center mb-5" data-aos="fade-up">
+        <div class="section-label justify-content-center">Research Documents</div>
+        <h2 class="section-title">Project Documentation</h2>
+      </div>
+
+      <!-- Sub-label: Documents -->
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:28px;" data-aos="fade-up">
+        <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--gold-light);">Documents</span>
+        <div style="flex:1;height:1px;background:rgba(255,255,255,0.1);"></div>
+      </div>
+      <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="0">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-text"></i></div>
+            <h5>Project Proposal</h5>
+            <p>Initial research proposal outlining objectives, literature review, scope, methodology, and expected outcomes.</p>
+            <a href="javascript:downloadDocument('Proposal.pdf', 'documents')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-bar-graph"></i></div>
+            <h5>Status Document I</h5>
+            <p>First progress report covering dataset preparation, baseline model results, and project management artefacts.</p>
+            <a href="javascript:downloadDocument('IT20068400 - Status Document 1.pdf', 'documents')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="200">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-bar-graph"></i></div>
+            <h5>Status Document II</h5>
+            <p>Second progress report documenting final model performance, grading system integration, and deployment architecture.</p>
+            <a href="javascript:downloadDocument('Status Document 2.pdf', 'documents')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="0">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-book"></i></div>
+            <h5>Research Paper</h5>
+            <p>Peer-reviewed paper submitted to IEEE ICARC on automated visual grading of black pepper using deep learning.</p>
+            <a href="javascript:downloadDocument('Research Paper.pdf', 'documents')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-journal-check"></i></div>
+            <h5>Final Thesis</h5>
+            <p>Comprehensive final thesis document detailing the complete research, experiments, results, and conclusions.</p>
+            <a href="javascript:downloadDocument('Final Thesis.pdf', 'documents')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-label: Presentations -->
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:28px;" data-aos="fade-up">
+        <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--gold-light);">Research Presentations</span>
+        <div style="flex:1;height:1px;background:rgba(255,255,255,0.1);"></div>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-slides"></i></div>
+            <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:rgba(201,168,76,0.18);line-height:1;margin-bottom:10px;">PP</div>
+            <h5>Proposal Presentation</h5>
+            <p>Introduction of the research problem, objectives, literature review summary, and proposed system architecture.</p>
+            <a href="javascript:downloadDocument('Proposal Presentation.pptx', 'presentation')" class="doc-btn"><i class="bi bi-download"></i> Download PPTX</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-slides"></i></div>
+            <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:rgba(201,168,76,0.18);line-height:1;margin-bottom:10px;">P1</div>
+            <h5>Progress Presentation I</h5>
+            <p>Demonstration of working disease detection prototype with live image classification and accuracy benchmarks.</p>
+            <a href="javascript:downloadDocument('Progress Presentation - I.pptx', 'presentation')" class="doc-btn"><i class="bi bi-download"></i> Download PPTX</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-slides"></i></div>
+            <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:rgba(201,168,76,0.18);line-height:1;margin-bottom:10px;">P2</div>
+            <h5>Progress Presentation II</h5>
+            <p>Full-system demonstration including the quality grading module, REST API, and integrated web dashboard.</p>
+            <a href="javascript:downloadDocument('Progress Presentation - II.pptx', 'presentation')" class="doc-btn"><i class="bi bi-download"></i> Download PPTX</a>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
+          <div class="doc-card">
+            <div class="doc-icon"><i class="bi bi-file-earmark-slides"></i></div>
+            <div style="font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:rgba(201,168,76,0.18);line-height:1;margin-bottom:10px;">FP</div>
+            <h5>Final Presentation & VIVA</h5>
+            <p>Comprehensive defence of the complete research project before the examination board and invited industry experts.</p>
+            <a href="javascript:downloadDocument('Final Presentation.pdf', 'presentation')" class="doc-btn"><i class="bi bi-download"></i> Download PDF</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section id="team">
+    <div class="container">
+      <div class="text-center mb-5" data-aos="fade-up">
+        <div class="section-label justify-content-center">The Team</div>
+        <h2 class="section-title">Supervisors & Members</h2>
+      </div>
+
+      <!-- Supervisors -->
+      <h4 style="font-family:'Playfair Display',serif;color:var(--green-deep);margin-bottom:28px;font-size:1.2rem;" data-aos="fade-up">Our Supervisors</h4>
+      <div class="row g-4 justify-content-center mb-5">
+        <div class="col-md-4 col-lg-3" data-aos="zoom-in" data-aos-delay="0">
+          <div class="supervisor-card">
+            <div class="supervisor-avatar">
+              <img src="assets/img/supervisor.png" alt="Supervisor" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div class="initials" style="display:none">DP</div>
+            </div>
+            <h5>Mr. Dinith Primal</h5>
+            <div class="role">Supervisor</div>
+            <div class="dept">Information Technology – Computing (FOC)</div>
+            <div class="email">dinith.p@sliit.lk</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team Members -->
+      <h4 style="font-family:'Playfair Display',serif;color:var(--green-deep);margin-bottom:28px;font-size:1.2rem;" data-aos="fade-up">Team Members</h4>
+      <div class="row g-4 justify-content-center">
+        <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="0">
+          <div class="member-card">
+            <div class="member-photo">
+              <img src="assets/img/team-1.png" alt="RAGULAN K" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div class="initials-lg" style="display:none">RK</div>
+            </div>
+            <div class="member-info">
+              <h5>RAGULAN K</h5>
+              <div class="student-id">IT22908438</div>
+              <div class="mem-role">Team Member 1</div>
+              <div class="mem-email">IT22908438@my.sliit.lk</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+          <div class="member-card">
+            <div class="member-photo">
+              <img src="assets/img/team-2.png" alt="W.A.D.D.M. Dewangani" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div class="initials-lg" style="display:none">DD</div>
+            </div>
+            <div class="member-info">
+              <h5>W.A.D.D.M. Dewangani</h5>
+              <div class="student-id">IT22293176</div>
+              <div class="mem-role">Team Member 2</div>
+              <div class="mem-email">IT22293176@my.sliit.lk</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+          <div class="member-card">
+            <div class="member-photo">
+              <img src="assets/img/team-3.png" alt="N.T.C. Bandara" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+              <div class="initials-lg" style="display:none">NB</div>
+            </div>
+            <div class="member-info">
+              <h5>N.T.C. Bandara</h5>
+              <div class="student-id">IT22274502</div>
+              <div class="mem-role">Team Member 3</div>
+              <div class="mem-email">IT22274502@my.sliit.lk</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="container">
+      <div class="row g-5">
+        <div class="col-lg-5" data-aos="fade-right">
+          <div class="section-label">Get In Touch</div>
+          <h2 class="section-title" style="color:#fff">Contact Us</h2>
+          <p style="color:rgba(255,255,255,0.55);font-size:0.95rem;line-height:1.75;margin-bottom:48px;">
+            Interested in our research, seeking collaboration, or have questions about the project? We'd love to hear from you.
+          </p>
+          <div class="contact-info-item">
+            <i class="bi bi-geo-alt-fill"></i>
+            <div>
+              <h6>Address</h6>
+              <p>SLIIT Malabe Campus, Department of Information Technology,<br>New Kandy Rd, Malabe 10115, Sri Lanka</p>
+            </div>
+          </div>
+          <div class="contact-info-item">
+            <i class="bi bi-envelope-fill"></i>
+            <div>
+              <h6>Email</h6>
+              <p>IT22908438@my.sliit.lk<br>IT22293176@my.sliit.lk<br>IT22274502@my.sliit.lk</p>
+            </div>
+          </div>
+          <div class="contact-info-item">
+            <i class="bi bi-mortarboard-fill"></i>
+            <div>
+              <h6>Research Group</h6>
+              <p>Faculty of Computing, SLIIT<br>Project ID: R24-144</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7" data-aos="fade-left" data-aos-delay="150">
+          <div class="contact-form-wrap">
+            <h4 style="font-family:'Playfair Display',serif;color:#fff;margin-bottom:28px;">Send a Message</h4>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Your Name</label>
+                <input type="text" class="form-control" placeholder="John Doe">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email Address</label>
+                <input type="email" class="form-control" placeholder="john@example.com">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Subject</label>
+                <input type="text" class="form-control" placeholder="Research collaboration inquiry">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Message</label>
+                <textarea class="form-control" placeholder="Your message here..."></textarea>
+              </div>
+              <div class="col-12 mt-2">
+                <button class="btn-submit">Send Message <i class="bi bi-send ms-2"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="footer">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="footer-brand">Pepper<span>Vision</span></div>
+          <p class="footer-desc">Automated Visual Analysis for Black Pepper Health — A final year research project at SLIIT, Sri Lanka, leveraging AI and computer vision for post-harvest quality automation.</p>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <div class="footer-heading">Navigation</div>
+          <ul class="footer-links">
+            <li><a href="#about">About</a></li>
+            <li><a href="#scope">Scope</a></li>
+            <li><a href="#methodology">Methodology</a></li>
+            <li><a href="#dataset">Dataset</a></li>
+            <li><a href="#results">Results</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <div class="footer-heading">Resources</div>
+          <ul class="footer-links">
+            <li><a href="#milestones">Milestones</a></li>
+            <li><a href="#documents">Documents</a></li>
+
+            <li><a href="#team">Team</a></li>
+            <li><a href="#contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-4 col-md-4">
+          <div class="footer-heading">About SLIIT</div>
+          <p style="font-size:0.85rem;color:rgba(255,255,255,0.4);line-height:1.7;">Sri Lanka Institute of Information Technology — Faculty of Computing, Department of Information Technology. Project ID: R25-26J-325 · Academic Year 2025.</p>
+        </div>
+      </div>
+      <div class="footer-divider"></div>
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <p class="footer-copy mb-0">© 2025 PepperVision Research Team · SLIIT 25-26J-325. All Rights Reserved.</p>
+        <p class="footer-copy mb-0">Designed for Academic Research Purposes</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Back to Top -->
+  <a href="#hero" class="back-to-top" id="backToTop"><i class="bi bi-arrow-up"></i></a>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+  <script>
+    // AOS Init
+    AOS.init({ duration: 800, once: true, easing: 'ease-out-cubic' });
+
+    // Navbar scroll
+    const header = document.getElementById('header');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 60);
+    });
+
+    // Back to top
+    const btt = document.getElementById('backToTop');
+    window.addEventListener('scroll', () => {
+      btt.classList.toggle('visible', window.scrollY > 400);
+    });
+
+    // Active nav link on scroll
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+    window.addEventListener('scroll', () => {
+      let current = '';
+      sections.forEach(sec => {
+        if (window.scrollY >= sec.offsetTop - 120) current = sec.id;
+      });
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>
