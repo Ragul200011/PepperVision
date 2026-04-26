@@ -436,12 +436,15 @@ window.onclick = function(event) {
 
 /**
  * Document Download Handler
- * Handles individual file and folder downloads from documents and presentation folders
+ * Handles downloads from the assets/documents and assets/presentation folders
  */
-function downloadDocument(filename, source = 'documents') {
+function downloadDocument(assetPath, source = 'documents') {
   // Trigger download via PHP handler
   const link = document.createElement('a');
-  link.href = 'forms/download.php?type=file&file=' + encodeURIComponent(filename) + '&source=' + encodeURIComponent(source);
+  const isAssetPath = assetPath.indexOf('assets/') === 0;
+  link.href = isAssetPath
+    ? 'forms/download.php?type=file&path=' + encodeURIComponent(assetPath)
+    : 'forms/download.php?type=file&file=' + encodeURIComponent(assetPath) + '&source=' + encodeURIComponent(source);
   link.click();
 }
 
